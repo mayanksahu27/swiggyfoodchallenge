@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swiggy Flex3 — Interactive Prototype | Team Brain Biryani</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            swiggy: {
+              orange: '#FC8019',
+              dark: '#E06B0B',
+              light: '#FFF7ED',
+              border: '#FED7AA'
+            },
+            slateink: '#1E293B',
+            appbg: '#F4F4F5',
+            verified: '#16A34A'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #E5E7EB;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hide scrollbars inside phone viewport for native app feel */
+    .phone-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .phone-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.25);
+      border-radius: 9999px;
+    }
+
+    /* Smooth modal & view transitions */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      70% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-fade-in { animation: fadeIn 0.24s ease-out forwards; }
+    .animate-pop-in { animation: popIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Custom toggle switch */
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #FC8019;
+    }
+    .toggle-checkbox:checked + .toggle-label .toggle-dot {
+      transform: translateX(20px);
+    }
+
+    .nav-btn {
+      padding: 0.375rem 0.5rem;
+      border-radius: 0.75rem;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 600;
+      transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    }
+    .nav-btn:hover { background: #e2e8f0; }
+    .nav-btn.is-active {
+      background: #FC8019;
+      color: white;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .nav-btn.is-active:hover { background: #E06B0B; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start py-4 px-3 sm:py-6">
+
+  <!-- Top Presentation Header Bar -->
+  <header class="w-full max-w-[440px] mb-4 bg-white rounded-2xl shadow-sm border border-slate-200 px-4 py-3">
+    <div class="flex items-center justify-between gap-2 mb-2.5">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-lg bg-[#FC8019] flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
+          3
+        </div>
+        <div>
+          <h1 class="text-sm font-extrabold text-[#1E293B] leading-tight">Swiggy Flex3 — Interactive Prototype</h1>
+          <p class="text-[11px] font-medium text-slate-500">Team Brain Biryani • Food for Thought 2.0</p>
+        </div>
+      </div>
+      <span class="text-[10px] font-bold uppercase tracking-wider bg-orange-50 text-[#FC8019] border border-orange-200 px-2 py-0.5 rounded-full">
+        Live Demo
+      </span>
+    </div>
+
+    <!-- Quick-Jump Navigation Buttons -->
+    <nav class="grid grid-cols-3 gap-1.5" aria-label="Prototype views">
+      <button id="nav-cart" type="button" data-action="switch-view" data-view="cart"
+        class="nav-btn is-active">
+        Cart Checkout
+      </button>
+      <button id="nav-split" type="button" data-action="open-split"
+        class="nav-btn">
+        Split Breakdown
+      </button>
+      <button id="nav-wallet" type="button" data-action="switch-view" data-view="wallet"
+        class="nav-btn">
+        Flex3 Wallet
+      </button>
+    </nav>
+  </header>
+
+  <!-- Mobile Phone Frame -->
+  <div class="relative w-full max-w-[400px] h-[780px] bg-slate-900 rounded-[44px] p-2.5 shadow-2xl border-[3px] border-slate-800 flex flex-col">
+    <!-- Dynamic Island / Speaker Notch -->
+    <div class="absolute top-3.5 left-1/2 -translate-x-1/2 w-24 h-6 bg-slate-900 rounded-full z-40 flex items-center justify-end pr-2.5">
+      <div class="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-700"></div>
+    </div>
+
+    <!-- Inner Mobile Screen -->
+    <div class="relative flex-1 bg-[#F4F4F5] rounded-[35px] overflow-hidden flex flex-col">
+
+      <!-- Simulated Mobile Status Bar -->
+      <div class="bg-white pt-3 pb-1.5 px-6 flex items-center justify-between text-[11px] font-bold text-[#1E293B] z-30 shrink-0">
+        <span>9:41</span>
+        <div class="flex items-center gap-1.5 text-[10px]">
+          <i class="fa-solid fa-signal"></i>
+          <i class="fa-solid fa-wifi"></i>
+          <i class="fa-solid fa-battery-full text-xs"></i>
+        </div>
+      </div>
+
+      <!-- SCREEN 1: CART CHECKOUT (Default) -->
+      <section id="view-cart" class="flex-1 flex flex-col overflow-hidden">
+        <!-- App Header -->
+        <div class="bg-white px-4 pt-2 pb-3 border-b border-slate-100 shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-8 h-8 rounded-xl bg-orange-50 flex items-center justify-center text-[#FC8019] shrink-0">
+                <i class="fa-solid fa-location-dot text-sm"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1">
+                  <span class="text-sm font-extrabold text-[#1E293B] truncate">Hostel Block C, Room 204</span>
+                  <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+                </div>
+                <p class="text-[11px] text-slate-500 truncate">Campus Gate • Delivery in 22 mins</p>
+              </div>
+            </div>
+            <button type="button" data-action="switch-view" data-view="wallet" aria-label="Open Flex3 Wallet" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#1E293B] shrink-0 transition" title="Open Flex3 Wallet">
+              <i class="fa-solid fa-wallet text-xs"></i>
+            </button>
+          </div>
+          <!-- Verified Student Badge -->
+          <div class="mt-2.5 flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 bg-green-50 text-[#16A34A] border border-green-200 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+              <i class="fa-solid fa-circle-check"></i> Verified .ac.in Student
+            </span>
+            <span class="text-[11px] font-semibold text-slate-500">
+              Flex3 Limit: <span id="header-avail-limit" class="text-[#1E293B] font-bold">₹750</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Scrollable Cart Body -->
+        <div class="phone-scroll flex-1 overflow-y-auto px-3.5 py-3 space-y-3 pb-24">
+
+          <!-- Order Items Card -->
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Your Campus Cart</h2>
+              <span id="item-count-badge" class="text-[11px] font-semibold text-[#FC8019]">3 items</span>
+            </div>
+            <div id="cart-items-list" class="space-y-3">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- Eligibility Notice (Dynamic) -->
+          <div id="eligibility-banner" class="hidden rounded-2xl p-3 border text-xs font-medium flex items-start gap-2.5 animate-fade-in">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Swiggy Flex3 Toggle Card -->
+          <div id="flex3-card" class="bg-white rounded-2xl p-4 shadow-sm border-2 transition-all border-[#FED7AA] bg-gradient-to-br from-white to-[#FFF7ED]">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-[#FC8019] text-white flex items-center justify-center font-extrabold text-base shadow-sm shrink-0">
+                  3
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h3 class="text-sm font-extrabold text-[#1E293B]">Month-End? Pay in 3</h3>
+                    <span class="text-[9px] font-extrabold uppercase bg-[#1E293B] text-white px-1.5 py-0.5 rounded">Flex3</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 mt-0.5">0% interest • Next month on 3rd &amp; 10th</p>
+                </div>
+              </div>
+
+              <!-- Toggle Switch -->
+              <div class="relative inline-block w-11 h-6 shrink-0 mt-0.5">
+                <input type="checkbox" id="flex3-toggle" class="toggle-checkbox sr-only" checked />
+                <label for="flex3-toggle" class="toggle-label block w-11 h-6 rounded-full bg-slate-300 cursor-pointer transition-colors">
+                  <span class="toggle-dot absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full shadow transition-transform"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Live 3-Part Preview -->
+            <div id="flex3-preview" class="mt-3.5 pt-3 border-t border-orange-200/70">
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-white rounded-xl py-2 px-1.5 border border-orange-200 shadow-sm">
+                  <p class="text-[9px] font-bold uppercase text-[#FC8019]">Today • 34%</p>
+                  <p id="preview-p1" class="text-sm font-extrabold text-[#1E293B] mt-0.5">₹0</p>
+                  <p class="text-[9px] text-slate-500">via UPI</p>
+                </div>
+                <div class="bg-white/80 rounded-xl py-2 px-1.5 border border-slate-200">
+                  <p class="text-[9px] font-bold uppercase text-slate-500">3rd Next Mo • 33%</p>
+                  <p id="preview-p2" class="text-sm font-extrabold text-[#1E293B] mt-0.5">₹0</p>
+                  <p class="text-[9px] text-slate-500">AutoPay</p>
+                </div>
+                <div class="bg-white/80 rounded-xl py-2 px-1.5 border border-slate-200">
+                  <p class="text-[9px] font-bold uppercase text-slate-500">10th Next Mo • 33%</p>
+                  <p id="preview-p3" class="text-sm font-extrabold text-[#1E293B] mt-0.5">₹0</p>
+                  <p class="text-[9px] text-slate-500">AutoPay</p>
+                </div>
+              </div>
+
+              <!-- Swiggy One Student Fee Toggle -->
+              <label class="mt-3 flex items-center justify-between bg-white/90 rounded-xl px-3 py-2 border border-orange-100 cursor-pointer">
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" id="one-student-check" class="w-4 h-4 accent-[#FC8019] rounded" />
+                  <div>
+                    <p class="text-[11px] font-bold text-[#1E293B]">Swiggy One Student</p>
+                    <p class="text-[10px] text-slate-500">Waives ₹9 split convenience fee</p>
+                  </div>
+                </div>
+                <span id="fee-badge" class="text-[11px] font-extrabold text-slate-700">+₹9 fee</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Bill Details Card -->
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">Bill Details</h2>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex justify-between text-slate-600">
+                <span>Item Total</span>
+                <span id="bill-subtotal" class="font-semibold text-[#1E293B]">₹450</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Delivery Partner Fee</span>
+                <span class="font-semibold text-[#16A34A]">FREE</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Taxes &amp; Packaging</span>
+                <span id="bill-taxes" class="font-semibold text-[#1E293B]">₹33</span>
+              </div>
+              <div id="bill-fee-row" class="flex justify-between text-slate-600">
+                <span>Flex3 Split Convenience Fee</span>
+                <span id="bill-flex-fee" class="font-semibold text-[#1E293B]">₹9</span>
+              </div>
+              <div class="pt-2 mt-2 border-t border-dashed border-slate-200 flex justify-between text-sm font-extrabold text-[#1E293B]">
+                <span>To Pay</span>
+                <span id="bill-grand-total">₹492</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Bottom CTA -->
+        <div class="bg-white border-t border-slate-200 px-4 py-3 shrink-0 shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
+          <button id="cart-cta-btn" type="button" data-action="checkout"
+            class="w-full py-3.5 px-4 rounded-2xl bg-[#FC8019] hover:bg-[#E06B0B] active:scale-[0.98] text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2">
+            <span>Pay ₹167 Today with Flex3</span>
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: ORDER CONFIRMED -->
+      <section id="view-confirmed" class="hidden flex-1 flex-col bg-white overflow-y-auto px-5 py-8">
+        <div class="flex-1 flex flex-col items-center justify-center text-center">
+          <div class="w-20 h-20 rounded-full bg-green-50 border-4 border-green-100 flex items-center justify-center text-[#16A34A] text-3xl animate-pop-in mb-4">
+            <i class="fa-solid fa-check"></i>
+          </div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#16A34A] bg-green-50 px-3 py-1 rounded-full border border-green-200 mb-2">
+            Order Placed Successfully
+          </span>
+          <h2 class="text-2xl font-extrabold text-[#1E293B]">Biryani is on the way!</h2>
+          <p class="text-xs text-slate-500 mt-1.5 max-w-[260px]">
+            Delivering to Hostel Block C, Room 204 in ~22 minutes.
+          </p>
+
+          <!-- Confirmation Summary Card -->
+          <div class="w-full mt-6 bg-[#F4F4F5] rounded-2xl p-4 text-left border border-slate-200 space-y-2.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-500 font-medium">Payment Mode</span>
+              <span id="conf-mode" class="font-bold text-[#1E293B]">Swiggy Flex3 (Pay in 3)</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-500 font-medium">Total Order Bill</span>
+              <span id="conf-total" class="font-bold text-[#1E293B]">₹492</span>
+            </div>
+            <div class="flex justify-between text-xs pt-2 border-t border-slate-200">
+              <span class="text-[#16A34A] font-bold">Paid Today (Part 1 via UPI)</span>
+              <span id="conf-paid-now" class="font-extrabold text-[#16A34A]">₹167</span>
+            </div>
+            <div id="conf-remaining-row" class="flex justify-between text-xs">
+              <span class="text-slate-500 font-medium">AutoPay Remaining</span>
+              <span id="conf-remaining" class="font-bold text-[#FC8019]">₹325 (2 parts)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 mt-6">
+          <button type="button" data-action="switch-view" data-view="wallet"
+            class="w-full py-3.5 rounded-2xl bg-[#FC8019] hover:bg-[#E06B0B] text-white font-extrabold text-sm shadow-md transition active:scale-[0.98]">
+            View Repayment Tracker in Flex3 Wallet
+          </button>
+          <button type="button" data-action="start-new-order"
+            class="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-[#1E293B] font-bold text-sm transition">
+            Start New Order
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: FLEX3 STUDENT WALLET / REPAYMENT DASHBOARD -->
+      <section id="view-wallet" class="hidden flex-1 flex-col overflow-hidden bg-[#F4F4F5]">
+        <!-- Wallet Header -->
+        <div class="bg-[#1E293B] text-white px-4 pt-3 pb-5 shrink-0">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <button type="button" data-action="switch-view" data-view="cart" aria-label="Back to cart" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                <i class="fa-solid fa-arrow-left text-xs"></i>
+              </button>
+              <div>
+                <h2 class="text-sm font-extrabold">Flex3 Student Wallet</h2>
+                <p class="text-[10px] text-slate-300">Campus BNPL Repayment Tracker</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-bold bg-[#FC8019] px-2 py-0.5 rounded-full">Active</span>
+          </div>
+
+          <!-- Credit Limit Progress Card -->
+          <div class="bg-white/10 backdrop-blur rounded-2xl p-3.5 border border-white/10">
+            <div class="flex justify-between items-end mb-2">
+              <div>
+                <p class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Available Limit</p>
+                <p id="wallet-available" class="text-2xl font-extrabold text-white">₹750</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[10px] text-slate-300">Used: <span id="wallet-used" class="font-bold text-orange-300">₹0</span></p>
+                <p class="text-[10px] text-slate-300">Max Cap: <span class="font-bold text-white">₹750</span></p>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-700 rounded-full overflow-hidden">
+              <div id="wallet-progress-bar" class="h-full bg-[#FC8019] rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scrollable Wallet Body -->
+        <div class="phone-scroll flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3">
+          <!-- Trust Score Strip -->
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-green-50 text-[#16A34A] flex items-center justify-center">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <div>
+                <p class="text-xs font-extrabold text-[#1E293B]">Campus Trust Score: High</p>
+                <p id="trust-score-text" class="text-[10px] text-slate-500">4/4 On-Time Repayments • Limit ₹750</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-bold text-[#16A34A] bg-green-50 px-2 py-0.5 rounded-full border border-green-200">
+              Verified
+            </span>
+          </div>
+
+          <!-- Installments List -->
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Repayment Schedule</h3>
+            <span id="pending-count-badge" class="text-[10px] font-bold text-[#FC8019]">0 pending</span>
+          </div>
+          <div id="wallet-installments-list" class="space-y-2.5 pb-4">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: SPLIT BREAKDOWN & CONFIRM MODAL (Bottom Sheet Overlay) -->
+      <div id="split-modal" role="dialog" aria-modal="true" aria-labelledby="split-modal-title" class="hidden absolute inset-0 z-50 flex flex-col justify-end">
+        <!-- Backdrop -->
+        <button type="button" data-action="close-split" aria-label="Close split details" class="absolute inset-0 bg-slate-900/55 backdrop-blur-[2px]"></button>
+
+        <!-- Modal Content -->
+        <div class="relative bg-white rounded-t-[28px] p-5 shadow-2xl animate-slide-up max-h-[88%] overflow-y-auto">
+          <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4"></div>
+
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 id="split-modal-title" class="text-base font-extrabold text-[#1E293B]">Split Breakdown &amp; Confirm</h2>
+              <p class="text-[11px] text-slate-500">Total Bill: <span id="modal-total" class="font-bold text-[#1E293B]">₹492</span></p>
+            </div>
+            <button type="button" data-action="close-split" aria-label="Close split details" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+              <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+          </div>
+
+          <!-- 3-Step Visual Timeline -->
+          <div class="relative pl-6 space-y-4 my-4 before:content-[''] before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+            <!-- Step 1 -->
+            <div class="relative flex items-center justify-between bg-orange-50/70 border border-orange-200 rounded-xl p-3">
+              <span class="absolute -left-[22px] w-4 h-4 rounded-full bg-[#FC8019] ring-4 ring-orange-100"></span>
+              <div>
+                <p class="text-xs font-extrabold text-[#1E293B]">Part 1 • Today (34%)</p>
+                <p id="modal-date-1" class="text-[10px] text-slate-600">Due today via UPI</p>
+              </div>
+              <p id="modal-p1" class="text-sm font-extrabold text-[#FC8019]">₹167</p>
+            </div>
+            <!-- Step 2 -->
+            <div class="relative flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <span class="absolute -left-[22px] w-4 h-4 rounded-full bg-slate-300 ring-4 ring-white"></span>
+              <div>
+                <p class="text-xs font-bold text-[#1E293B]">Part 2 • 3rd Next Month (33%)</p>
+                <p id="modal-date-2" class="text-[10px] text-slate-500">AutoPay mandate</p>
+              </div>
+              <p id="modal-p2" class="text-sm font-extrabold text-[#1E293B]">₹162</p>
+            </div>
+            <!-- Step 3 -->
+            <div class="relative flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <span class="absolute -left-[22px] w-4 h-4 rounded-full bg-slate-300 ring-4 ring-white"></span>
+              <div>
+                <p class="text-xs font-bold text-[#1E293B]">Part 3 • 10th Next Month (33%)</p>
+                <p id="modal-date-3" class="text-[10px] text-slate-500">AutoPay mandate</p>
+              </div>
+              <p id="modal-p3" class="text-sm font-extrabold text-[#1E293B]">₹163</p>
+            </div>
+          </div>
+
+          <!-- Trust Guardrails -->
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 mb-4 flex items-start gap-2.5">
+            <i class="fa-solid fa-shield-halved text-[#16A34A] mt-0.5 text-sm"></i>
+            <p class="text-[11px] text-slate-600 leading-relaxed">
+              <strong class="text-[#1E293B]">0% Interest</strong> • Powered by RBI-licensed NBFC partner • Auto-offsets with Swiggy Money cashback.
+            </p>
+          </div>
+
+          <!-- Confirm Button -->
+          <button id="modal-confirm-btn" type="button" data-action="confirm-flex3"
+            class="w-full py-3.5 rounded-2xl bg-[#FC8019] hover:bg-[#E06B0B] active:scale-[0.98] text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2">
+            <span>Confirm &amp; Pay ₹167</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast" role="status" aria-live="polite" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-50 bg-[#1E293B] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg whitespace-nowrap animate-fade-in">
+      </div>
+
+      <!-- Home Indicator Bar -->
+      <div class="bg-white py-2 flex justify-center shrink-0">
+        <div class="w-28 h-1 bg-slate-300 rounded-full"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const LIMITS = Object.freeze({ max: 750, minEligible: 150, maxEligible: 750, flexFee: 9 });
+      const INITIAL_ITEMS = Object.freeze([
+        { id: 1, name: 'Classic Chicken Biryani', tag: 'Food', price: 220, qty: 1, icon: 'fa-bowl-food' },
+        { id: 2, name: 'Cold Coffee (Large)', tag: 'Beverage', price: 110, qty: 1, icon: 'fa-mug-hot' },
+        { id: 3, name: 'Milk & Maggi Essentials', tag: 'Instamart', price: 120, qty: 1, icon: 'fa-basket-shopping' }
+      ]);
+      const currency = new Intl.NumberFormat('en-IN', {
+        style: 'currency', currency: 'INR', maximumFractionDigits: 0
+      });
+
+      const state = {
+        activeView: 'cart',
+        items: createInitialItems(),
+        flex3Enabled: true,
+        hasOneStudent: false,
+        repaymentsCompleted: 4,
+        installments: []
+      };
+
+      const dom = {};
+      let toastTimer;
+      let isPaymentProcessing = false;
+
+      function createInitialItems() {
+        return INITIAL_ITEMS.map(item => ({ ...item }));
+      }
+
+      function formatINR(value) {
+        return currency.format(Math.round(value));
+      }
+
+      function addDaysLabel(days) {
+        const date = new Date();
+        date.setDate(date.getDate() + days);
+        return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      }
+
+      function nextMonthDateLabel(dayOfMonth) {
+        const now = new Date();
+        const date = new Date(now.getFullYear(), now.getMonth() + 1, dayOfMonth);
+        return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      }
+
+      function getUsedLimit() {
+        return state.installments.reduce(
+          (total, installment) => total + (installment.status === 'pending' ? installment.amount : 0),
+          0
+        );
+      }
+
+      function getAvailableLimit(usedLimit = getUsedLimit()) {
+        return Math.max(0, LIMITS.max - usedLimit);
+      }
+
+      function calculateBill({ flex3Enabled = state.flex3Enabled, availableLimit = getAvailableLimit() } = {}) {
+        const subtotal = state.items.reduce((total, item) => total + item.price * item.qty, 0);
+        const taxes = subtotal > 0 ? Math.round(subtotal * 0.05 + 10) : 0;
+        const isEligibleRange = subtotal >= LIMITS.minEligible && subtotal <= LIMITS.maxEligible;
+        const flexFee = flex3Enabled && isEligibleRange && !state.hasOneStudent ? LIMITS.flexFee : 0;
+        const grandTotal = subtotal + taxes + flexFee;
+        const p1 = Math.round(grandTotal * 0.34);
+        const p2 = Math.round(grandTotal * 0.33);
+        const p3 = Math.max(0, grandTotal - p1 - p2);
+        const pendingAfterOrder = p2 + p3;
+        const hasEnoughLimit = pendingAfterOrder <= availableLimit;
+
+        return {
+          subtotal, taxes, flexFee, grandTotal, p1, p2, p3, pendingAfterOrder,
+          isEligibleRange,
+          hasEnoughLimit,
+          canUseFlex3: flex3Enabled && subtotal > 0 && isEligibleRange && hasEnoughLimit
+        };
+      }
+
+      function cacheDom() {
+        Object.assign(dom, {
+          views: Object.fromEntries(['cart', 'confirmed', 'wallet'].map(view => [view, document.getElementById(`view-${view}`)])),
+          navButtons: [...document.querySelectorAll('.nav-btn')],
+          cartItemsList: document.getElementById('cart-items-list'),
+          itemCountBadge: document.getElementById('item-count-badge'),
+          headerAvailableLimit: document.getElementById('header-avail-limit'),
+          eligibilityBanner: document.getElementById('eligibility-banner'),
+          flex3Toggle: document.getElementById('flex3-toggle'),
+          oneStudentCheck: document.getElementById('one-student-check'),
+          flex3Preview: document.getElementById('flex3-preview'),
+          previewPayments: [1, 2, 3].map(number => document.getElementById(`preview-p${number}`)),
+          feeBadge: document.getElementById('fee-badge'),
+          billSubtotal: document.getElementById('bill-subtotal'),
+          billTaxes: document.getElementById('bill-taxes'),
+          billFeeRow: document.getElementById('bill-fee-row'),
+          billFlexFee: document.getElementById('bill-flex-fee'),
+          billGrandTotal: document.getElementById('bill-grand-total'),
+          cartCta: document.getElementById('cart-cta-btn'),
+          splitModal: document.getElementById('split-modal'),
+          modalTotal: document.getElementById('modal-total'),
+          modalPayments: [1, 2, 3].map(number => document.getElementById(`modal-p${number}`)),
+          modalDates: [1, 2, 3].map(number => document.getElementById(`modal-date-${number}`)),
+          modalConfirmButton: document.getElementById('modal-confirm-btn'),
+          toast: document.getElementById('toast'),
+          confirmation: {
+            mode: document.getElementById('conf-mode'),
+            total: document.getElementById('conf-total'),
+            paidNow: document.getElementById('conf-paid-now'),
+            remainingRow: document.getElementById('conf-remaining-row'),
+            remaining: document.getElementById('conf-remaining')
+          },
+          wallet: {
+            available: document.getElementById('wallet-available'),
+            used: document.getElementById('wallet-used'),
+            progressBar: document.getElementById('wallet-progress-bar'),
+            trustScore: document.getElementById('trust-score-text'),
+            pendingBadge: document.getElementById('pending-count-badge'),
+            installmentsList: document.getElementById('wallet-installments-list')
+          }
+        });
+      }
+
+      function showToast(message) {
+        window.clearTimeout(toastTimer);
+        dom.toast.textContent = message;
+        dom.toast.classList.remove('hidden');
+        toastTimer = window.setTimeout(() => dom.toast.classList.add('hidden'), 2400);
+      }
+
+      function setActiveNav(view) {
+        const activeId = view === 'split' ? 'nav-split' : view === 'confirmed' ? null : `nav-${view}`;
+        dom.navButtons.forEach(button => button.classList.toggle('is-active', button.id === activeId));
+      }
+
+      function switchView(view) {
+        if (!dom.views[view]) return;
+        Object.entries(dom.views).forEach(([name, element]) => {
+          element.classList.toggle('hidden', name !== view);
+          element.classList.toggle('flex', name === view);
+        });
+        state.activeView = view;
+        setActiveNav(view);
+
+        if (view === 'cart') renderCart();
+        if (view === 'wallet') renderWallet();
+      }
+
+      function renderBanner(bill) {
+        const banner = dom.eligibilityBanner;
+        if (bill.subtotal === 0) {
+          banner.className = 'rounded-2xl p-3 border text-xs font-medium flex items-start gap-2.5 bg-slate-50 border-slate-200 text-slate-600';
+          banner.innerHTML = '<i class="fa-solid fa-cart-shopping mt-0.5"></i><span>Add items to your cart to unlock checkout.</span>';
+        } else if (!bill.isEligibleRange) {
+          const reason = bill.subtotal < LIMITS.minEligible
+            ? `Add ${formatINR(LIMITS.minEligible - bill.subtotal)} more to unlock Swiggy Flex3 (₹150–₹750 range).`
+            : `Cart exceeds ₹750 Flex3 student cap. Remove ${formatINR(bill.subtotal - LIMITS.maxEligible)} or pay full amount.`;
+          banner.className = 'rounded-2xl p-3 border text-xs font-medium flex items-start gap-2.5 bg-amber-50 border-amber-200 text-amber-800';
+          banner.innerHTML = `<i class="fa-solid fa-circle-info mt-0.5"></i><span>${reason}</span>`;
+        } else if (!bill.hasEnoughLimit) {
+          banner.className = 'rounded-2xl p-3 border text-xs font-medium flex items-start gap-2.5 bg-red-50 border-red-200 text-red-700';
+          banner.innerHTML = `<i class="fa-solid fa-wallet mt-0.5"></i><span>Available limit (${formatINR(getAvailableLimit())}) is too low for this split. Clear an installment in Wallet first.</span>`;
+        } else {
+          banner.className = 'hidden';
+        }
+      }
+
+      function renderCartItems() {
+        dom.cartItemsList.innerHTML = state.items.map(item => `
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-orange-50 text-[#FC8019] flex items-center justify-center shrink-0">
+                <i class="fa-solid ${item.icon} text-xs"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-[#1E293B] truncate">${item.name}</p>
+                <p class="text-[10px] text-slate-500">${item.tag} • ${formatINR(item.price)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-1.5 py-1 shrink-0">
+              <button type="button" data-action="update-quantity" data-item-id="${item.id}" data-delta="-1" aria-label="Remove one ${item.name}" class="w-5 h-5 rounded-lg bg-white text-[#1E293B] font-extrabold text-xs shadow-sm hover:bg-slate-100 flex items-center justify-center">−</button>
+              <span class="text-xs font-extrabold w-4 text-center">${item.qty}</span>
+              <button type="button" data-action="update-quantity" data-item-id="${item.id}" data-delta="1" aria-label="Add one ${item.name}" class="w-5 h-5 rounded-lg bg-white text-[#FC8019] font-extrabold text-xs shadow-sm hover:bg-orange-50 flex items-center justify-center">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderCart() {
+        state.hasOneStudent = dom.oneStudentCheck.checked;
+        const eligibilityBill = calculateBill();
+        let bill = eligibilityBill;
+
+        // An unavailable split must fall back to the fee-free full-payment total.
+        if (state.flex3Enabled && !bill.canUseFlex3) {
+          state.flex3Enabled = false;
+          bill = calculateBill();
+        }
+
+        const totalItems = state.items.reduce((total, item) => total + item.qty, 0);
+        dom.itemCountBadge.textContent = `${totalItems} item${totalItems === 1 ? '' : 's'}`;
+        dom.headerAvailableLimit.textContent = formatINR(getAvailableLimit());
+        renderCartItems();
+        renderBanner(eligibilityBill);
+
+        dom.flex3Toggle.checked = state.flex3Enabled && bill.canUseFlex3;
+        dom.flex3Preview.style.opacity = dom.flex3Toggle.checked ? '1' : '0.45';
+        [bill.p1, bill.p2, bill.p3].forEach((payment, index) => {
+          dom.previewPayments[index].textContent = formatINR(payment);
+        });
+
+        dom.feeBadge.textContent = state.hasOneStudent ? '₹0 fee' : '+₹9 fee';
+        dom.feeBadge.className = state.hasOneStudent
+          ? 'text-[11px] font-extrabold text-[#16A34A]'
+          : 'text-[11px] font-extrabold text-slate-700';
+
+        dom.billSubtotal.textContent = formatINR(bill.subtotal);
+        dom.billTaxes.textContent = formatINR(bill.taxes);
+        dom.billFeeRow.style.display = bill.flexFee > 0 || (state.flex3Enabled && state.hasOneStudent && bill.canUseFlex3) ? 'flex' : 'none';
+        dom.billFlexFee.textContent = state.hasOneStudent ? '₹0 (FREE)' : formatINR(bill.flexFee);
+        dom.billGrandTotal.textContent = formatINR(bill.grandTotal);
+        renderCartCta(bill);
+      }
+
+      function renderCartCta(bill) {
+        const cta = dom.cartCta;
+        if (bill.subtotal === 0) {
+          cta.disabled = true;
+          cta.className = 'w-full py-3.5 px-4 rounded-2xl bg-slate-300 text-slate-500 font-extrabold text-sm cursor-not-allowed flex items-center justify-center gap-2';
+          cta.innerHTML = '<span>Cart is Empty</span>';
+        } else if (state.flex3Enabled && bill.canUseFlex3) {
+          cta.disabled = false;
+          cta.className = 'w-full py-3.5 px-4 rounded-2xl bg-[#FC8019] hover:bg-[#E06B0B] active:scale-[0.98] text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2';
+          cta.innerHTML = `<span>Pay ${formatINR(bill.p1)} Today with Flex3</span><i class="fa-solid fa-arrow-right text-xs"></i>`;
+        } else {
+          cta.disabled = false;
+          cta.className = 'w-full py-3.5 px-4 rounded-2xl bg-[#1E293B] hover:bg-slate-800 active:scale-[0.98] text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2';
+          cta.innerHTML = `<span>Pay ${formatINR(bill.grandTotal)} Now</span><i class="fa-solid fa-arrow-right text-xs"></i>`;
+        }
+      }
+
+      function updateQuantity(itemId, delta) {
+        const item = state.items.find(candidate => candidate.id === itemId);
+        if (!item) return;
+        item.qty = Math.max(0, item.qty + delta);
+        renderCart();
+      }
+
+      function onFlex3Toggle() {
+        const wantsFlex3 = dom.flex3Toggle.checked;
+        const previewBill = calculateBill({ flex3Enabled: wantsFlex3 });
+        if (wantsFlex3 && !previewBill.isEligibleRange) {
+          dom.flex3Toggle.checked = false;
+          showToast('Flex3 requires cart ₹150–₹750');
+        } else if (wantsFlex3 && !previewBill.hasEnoughLimit) {
+          dom.flex3Toggle.checked = false;
+          showToast('Insufficient Flex3 Wallet limit');
+        }
+        state.flex3Enabled = dom.flex3Toggle.checked;
+        renderCart();
+      }
+
+      function openSplitModalFromNav() {
+        const previewBill = calculateBill({ flex3Enabled: true });
+        if (!previewBill.isEligibleRange) {
+          switchView('cart');
+          showToast('Adjust cart (₹150–₹750) to preview Split');
+          return;
+        }
+        if (!previewBill.hasEnoughLimit) {
+          switchView('cart');
+          showToast('Insufficient Flex3 Wallet limit');
+          return;
+        }
+        state.flex3Enabled = true;
+        dom.flex3Toggle.checked = true;
+        switchView('cart');
+        openSplitModal();
+      }
+
+      function handleCartCta() {
+        const bill = calculateBill();
+        if (bill.subtotal === 0) return;
+        if (state.flex3Enabled && bill.canUseFlex3) {
+          openSplitModal();
+          return;
+        }
+        showConfirmation(bill, false);
+        switchView('confirmed');
+      }
+
+      function openSplitModal() {
+        const bill = calculateBill();
+        if (!bill.canUseFlex3) {
+          renderCart();
+          showToast('Flex3 is unavailable for this cart');
+          return;
+        }
+        dom.modalTotal.textContent = formatINR(bill.grandTotal);
+        [bill.p1, bill.p2, bill.p3].forEach((payment, index) => {
+          dom.modalPayments[index].textContent = formatINR(payment);
+        });
+        dom.modalDates[0].textContent = `Due ${addDaysLabel(0)} (Today) via UPI`;
+        dom.modalDates[1].textContent = `Due ${nextMonthDateLabel(3)} • AutoPay mandate`;
+        dom.modalDates[2].textContent = `Due ${nextMonthDateLabel(10)} • AutoPay mandate`;
+        dom.modalConfirmButton.disabled = false;
+        dom.modalConfirmButton.innerHTML = `<span>Confirm &amp; Pay ${formatINR(bill.p1)}</span>`;
+        dom.splitModal.classList.remove('hidden');
+        setActiveNav('split');
+      }
+
+      function closeSplitModal() {
+        if (isPaymentProcessing) return;
+        dom.splitModal.classList.add('hidden');
+        setActiveNav(state.activeView);
+      }
+
+      function showConfirmation(bill, isFlex3) {
+        dom.confirmation.mode.textContent = isFlex3 ? 'Swiggy Flex3 (Pay in 3)' : 'UPI Full Payment';
+        dom.confirmation.total.textContent = formatINR(bill.grandTotal);
+        dom.confirmation.paidNow.textContent = formatINR(isFlex3 ? bill.p1 : bill.grandTotal);
+        dom.confirmation.remainingRow.style.display = isFlex3 ? 'flex' : 'none';
+        if (isFlex3) dom.confirmation.remaining.textContent = `${formatINR(bill.p2 + bill.p3)} (2 parts)`;
+      }
+
+      function confirmFlex3Payment() {
+        if (isPaymentProcessing) return;
+        const bill = calculateBill();
+        if (!bill.canUseFlex3) {
+          closeSplitModal();
+          renderCart();
+          showToast('Flex3 is no longer available for this cart');
+          return;
+        }
+
+        isPaymentProcessing = true;
+        dom.modalConfirmButton.disabled = true;
+        dom.modalConfirmButton.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>Processing UPI Mandate...</span>';
+
+        window.setTimeout(() => {
+          const orderNumber = Math.floor(1000 + Math.random() * 9000);
+          const installmentId = Date.now();
+          const order = `#SW-${orderNumber}`;
+          state.installments.unshift(
+            { id: installmentId + 1, order, label: 'Part 1 of 3', due: addDaysLabel(0), dueTag: 'Paid via UPI', amount: bill.p1, status: 'paid' },
+            { id: installmentId + 2, order, label: 'Part 2 of 3', due: nextMonthDateLabel(3), dueTag: 'Due 3rd next month', amount: bill.p2, status: 'pending' },
+            { id: installmentId + 3, order, label: 'Part 3 of 3', due: nextMonthDateLabel(10), dueTag: 'Due 10th next month', amount: bill.p3, status: 'pending' }
+          );
+          showConfirmation(bill, true);
+          isPaymentProcessing = false;
+          dom.splitModal.classList.add('hidden');
+          switchView('confirmed');
+        }, 950);
+      }
+
+      function startNewOrder() {
+        state.items = createInitialItems();
+        state.flex3Enabled = true;
+        switchView('cart');
+      }
+
+      function clearInstallmentEarly(id) {
+        const installment = state.installments.find(candidate => candidate.id === id);
+        if (!installment || installment.status === 'paid') return;
+        installment.status = 'paid';
+        installment.dueTag = 'Cleared early';
+        state.repaymentsCompleted += 1;
+        showToast(`Paid ${formatINR(installment.amount)} early! Limit restored.`);
+        renderWallet();
+      }
+
+      function renderWallet() {
+        const used = getUsedLimit();
+        const available = getAvailableLimit(used);
+        const progress = Math.min(100, Math.round((used / LIMITS.max) * 100));
+        const pendingCount = state.installments.filter(installment => installment.status === 'pending').length;
+
+        dom.wallet.available.textContent = formatINR(available);
+        dom.wallet.used.textContent = formatINR(used);
+        dom.wallet.progressBar.style.width = `${progress}%`;
+        dom.wallet.trustScore.textContent = `${state.repaymentsCompleted}/${state.repaymentsCompleted} On-Time Repayments • Limit ${formatINR(LIMITS.max)}`;
+        dom.wallet.pendingBadge.textContent = `${pendingCount} pending`;
+
+        if (state.installments.length === 0) {
+          dom.wallet.installmentsList.innerHTML = `
+            <div class="bg-white rounded-2xl p-6 text-center border border-slate-100 shadow-sm">
+              <div class="w-12 h-12 rounded-full bg-orange-50 text-[#FC8019] flex items-center justify-center mx-auto mb-2.5">
+                <i class="fa-solid fa-receipt text-lg"></i>
+              </div>
+              <p class="text-sm font-extrabold text-[#1E293B]">No active splits yet</p>
+              <p class="text-xs text-slate-500 mt-1 mb-4">Place a Flex3 order in Cart Checkout to see your live repayment schedule here.</p>
+              <button type="button" data-action="switch-view" data-view="cart" class="px-4 py-2 rounded-xl bg-[#FC8019] text-white text-xs font-bold shadow-sm hover:bg-[#E06B0B]">Go to Cart Checkout</button>
+            </div>
+          `;
+          return;
+        }
+
+        dom.wallet.installmentsList.innerHTML = state.installments.map(installment => `
+          <div class="bg-white rounded-2xl p-3.5 border ${installment.status === 'paid' ? 'border-green-100' : 'border-slate-200'} shadow-sm flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold text-[#1E293B]">${installment.label}</span>
+                <span class="text-[10px] text-slate-400 font-medium">${installment.order}</span>
+              </div>
+              <div class="flex items-center gap-2 mt-1">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${installment.status === 'paid' ? 'bg-green-50 text-[#16A34A] border border-green-200' : 'bg-orange-50 text-[#FC8019] border border-orange-200'}">
+                  ${installment.status === 'paid' ? 'Paid' : installment.dueTag}
+                </span>
+                <span class="text-[10px] text-slate-500">${installment.due}</span>
+              </div>
+            </div>
+            <div class="text-right shrink-0 flex flex-col items-end gap-1.5">
+              <span class="text-sm font-extrabold text-[#1E293B]">${formatINR(installment.amount)}</span>
+              ${installment.status === 'pending'
+                ? `<button type="button" data-action="clear-installment" data-installment-id="${installment.id}" class="text-[10px] font-bold bg-[#1E293B] hover:bg-slate-800 text-white px-2.5 py-1 rounded-lg transition active:scale-95">Clear Early</button>`
+                : '<i class="fa-solid fa-circle-check text-[#16A34A] text-sm"></i>'}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function bindEvents() {
+        const actions = {
+          'switch-view': trigger => switchView(trigger.dataset.view),
+          'open-split': openSplitModalFromNav,
+          'close-split': closeSplitModal,
+          'update-quantity': trigger => updateQuantity(Number(trigger.dataset.itemId), Number(trigger.dataset.delta)),
+          checkout: handleCartCta,
+          'confirm-flex3': confirmFlex3Payment,
+          'start-new-order': startNewOrder,
+          'clear-installment': trigger => clearInstallmentEarly(Number(trigger.dataset.installmentId))
+        };
+
+        document.addEventListener('click', event => {
+          const trigger = event.target.closest('[data-action]');
+          if (!trigger || trigger.disabled) return;
+          actions[trigger.dataset.action]?.(trigger);
+        });
+        dom.flex3Toggle.addEventListener('change', onFlex3Toggle);
+        dom.oneStudentCheck.addEventListener('change', renderCart);
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && !dom.splitModal.classList.contains('hidden')) closeSplitModal();
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        cacheDom();
+        bindEvents();
+        renderCart();
+        renderWallet();
+      });
+    })();
+  </script>
+</body>
+</html>
